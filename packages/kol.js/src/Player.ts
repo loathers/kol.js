@@ -138,6 +138,12 @@ export namespace Player {
       );
       if (!header) return null;
 
+      const profileHeaderEnd = html.search(
+        /<tr><td colspan=2 height=1 bgcolor=black/i,
+      );
+      const profileHeader =
+        profileHeaderEnd >= 0 ? html.slice(0, profileHeaderEnd) : html;
+
       return {
         avatar: (await generateAvatarSvg(html)) || header[1],
         ascensions:
@@ -165,8 +171,10 @@ export namespace Player {
         ),
         hasDisplayCase:
           html.match(/Display Case<\/b><\/a> in the Museum<\/td>/) !== null,
-        inRonin: html.match(/<b>\(In Ronin\)<\/b>/) !== null,
-        inHardcore: html.match(/<b>\(Hardcore\)<\/b>/) !== null,
+        inRonin:
+          profileHeader.match(/<b>\s*\(In\s+Ronin\)\s*<\/b>/i) !== null,
+        inHardcore:
+          profileHeader.match(/<b>\s*\(Hardcore\)\s*<\/b>/i) !== null,
         path: html.match(/>Path:<\/b><\/td><td>(.*?)<\/td>/)?.[1] ?? null,
         goldStars:
           Number(

@@ -19,8 +19,8 @@ export async function generateAvatarSvg(profile: string) {
 
   if (!block) return null;
 
-  const ocrsColour =
-    ["gold", "red"].find((k) => block.attribs.class.includes(k)) ?? "black";
+  const className = block.attribs.class ?? "";
+  const ocrsColour = ["gold", "red"].find((k) => className.includes(k)) ?? "black";
 
   const images = [];
 

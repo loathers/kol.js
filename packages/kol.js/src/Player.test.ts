@@ -41,12 +41,60 @@ describe("Player.parseSearch", () => {
 });
 
 describe("Player.Profiled.parseProfile", () => {
+  test.each([
+    ["no class attribute", "", "black"],
+    ["gold class", ' class="gold"', "gold"],
+    ["red class", ' class="red"', "red"],
+  ])("Parses an avatar with %s", async (_description, classAttribute, color) => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(() =>
+        Promise.resolve(
+          new Response(
+            Buffer.from(
+              "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lS8AAAAASUVORK5CYII=",
+              "base64",
+            ),
+          ),
+        ),
+      );
+    const html = `<center><table><tr><td><center><table><tr><td><div${classAttribute}><span class=""><img src="/images/avatar.png"></span><img src="/images/moustache.png" style="position: absolute; top: 30px; left: 2px;" /></div></td><td valign=center><center><b>Test Player</b> (#1)<br>Level 10<br></td></tr></table>`;
+
+    try {
+      const result = await Player.Profiled.parseProfile(html);
+
+      expectNotNull(result);
+      expect(result.avatar).toContain("<svg");
+      expect(result.avatar).toContain(`flood-color="${color}"`);
+    } finally {
+      fetchMock.mockRestore();
+    }
+  });
+
   test("Can parse a profile picture", async () => {
     const html = await loadFixture(__dirname, "showplayer_regular.html");
     const result = await Player.Profiled.parseProfile(html);
 
     expectNotNull(result);
     expect(result.avatar).toContain("<svg");
+  });
+
+  test("Parses Ronin status from the profile header", async () => {
+    const html = `<center><table><tr><td><center><table><tr><td><img src="/images/test.gif"></td><td valign=center><center><b>Test Player</b> (#1)<br>Level 10<br><b>(In Ronin)</b></td></tr></table><table><tr><td colspan=2 height=1 bgcolor=black></td></tr></table>`;
+
+    const result = await Player.Profiled.parseProfile(html);
+
+    expectNotNull(result);
+    expect(result.inRonin).toBe(true);
+  });
+
+  test("Does not infer Ronin from status text outside the profile header", async () => {
+    const html = `<center><table><tr><td><center><table><tr><td><img src="/images/test.gif"></td><td valign=center><center><b>Test Player</b> (#1)<br>Level 10</td></tr></table><table><tr><td colspan=2 height=1 bgcolor=black></td></tr></table><b>(In Ronin)</b>`;
+
+    const result = await Player.Profiled.parseProfile(html);
+
+    expectNotNull(result);
+    expect(result.inRonin).toBe(false);
   });
 
   test("Can parse a profile picture on dependence day", async () => {
