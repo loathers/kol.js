@@ -3,9 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 import type { Client } from "../Client.js";
 import { KmailMailbox } from "./KmailMailbox.js";
 
-function mockClient(fetchJson: () => unknown) {
+function mockClient(fetchJson: () => unknown, fetchText = "") {
   return {
     fetchJson: vi.fn().mockResolvedValueOnce(fetchJson()),
+    fetchText: vi.fn().mockResolvedValue(fetchText),
     username: "oaf",
   } as unknown as Client;
 }
@@ -52,6 +53,23 @@ describe("kmail.fetch", () => {
     const kmail = new KmailMailbox(mockClient(() => null));
 
     expect(await kmail.fetch()).toEqual([]);
+  });
+});
+
+describe("kmail.send", () => {
+  it("returns success when the server responds with Message sent.", async () => {
+    const kmail = new KmailMailbox(mockClient(() => [], "Message sent."));
+
+    expect(await kmail.send(123, "hello")).toEqual({ success: true });
+  });
+
+  it("returns failure for an unrecognized response", async () => {
+    const kmail = new KmailMailbox(mockClient(() => [], "Some other response"));
+
+    expect(await kmail.send(123, "hello")).toEqual({
+      success: false,
+      reason: "Unknown",
+    });
   });
 });
 

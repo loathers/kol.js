@@ -1,4 +1,4 @@
-import type { Client } from "../Client.js";
+import type { Client, Result } from "../Client.js";
 import type { Player } from "../Player.js";
 
 export type Message = {
@@ -17,5 +17,5 @@ export abstract class Mailbox<T extends Message> {
 
   abstract fetch(): Promise<T[]>;
   abstract check(): Promise<void>;
-  abstract send(recipientId: number, message: string): Promise<void>;
+  abstract send(recipientId: number, message: string): Promise<void | Result>;
 }

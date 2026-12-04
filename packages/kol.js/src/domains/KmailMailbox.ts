@@ -4,6 +4,7 @@ import { type AnyNode, Element } from "domhandler";
 import { decodeHTML } from "entities";
 import { parseDocument } from "htmlparser2";
 
+import type { Result } from "../Client.js";
 import { gameData } from "../GameData.js";
 import { Player } from "../Player.js";
 import { Mailbox, type Message } from "./Mailbox.js";
@@ -176,7 +177,7 @@ export class KmailMailbox extends Mailbox<KmailMessage> {
       items?: Map<Item, number>;
       meat?: number;
     },
-  ) {
+  ): Promise<Result> {
     const form: Record<string, string | number | boolean> = {
       action: "send",
       j: 1,
@@ -193,6 +194,10 @@ export class KmailMailbox extends Mailbox<KmailMessage> {
       i++;
     }
 
-    await this.client.fetchText("sendmessage.php", { form });
+    const response = await this.client.fetchText("sendmessage.php", { form });
+    if (response.includes("Message sent.")) {
+      return { success: true };
+    }
+    return { success: false, reason: "Unknown" };
   }
 }
