@@ -14,7 +14,7 @@ export type {
   KolRequest,
   KolResponse,
 } from "./interceptors/types.js";
-export { cached, type CachedFn } from "./utils/cached.js";
+export { cached, type CacheOptions, type CachedFn } from "./utils/cached.js";
 export { Inventory } from "./domains/Inventory.js";
 export { AuthError, JoinClanError, RolloverError } from "./errors.js";
 export {

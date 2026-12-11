@@ -108,6 +108,28 @@ describe("Players.fetch", () => {
     expect(first).toBe(second);
   });
 
+  test("fetches a fresh profile and replaces the cached profile", async () => {
+    const profile = await loadFixture(fixturesDir, "showplayer_regular.html");
+    const search = await loadFixture(
+      fixturesDir,
+      "searchplayer_mad_carew.html",
+    );
+    text.mockResolvedValueOnce(
+      search,
+    );
+    text.mockResolvedValueOnce(profile);
+    text.mockResolvedValueOnce(search);
+    text.mockResolvedValueOnce(profile.replace("Mad Carew", "Fresh Carew"));
+
+    const cached = await client.players.fetch("mad carew");
+    const fresh = await client.players.fetch("mad carew", { cache: false });
+    const stillCached = await client.players.fetch(263717);
+
+    expect(fresh).not.toBe(cached);
+    expect(stillCached).toBe(fresh);
+    expect(text).toHaveBeenCalledTimes(4);
+  });
+
   test("returns null when profile parsing fails", async () => {
     text.mockResolvedValueOnce(
       await loadFixture(fixturesDir, "searchplayer_mad_carew.html"),

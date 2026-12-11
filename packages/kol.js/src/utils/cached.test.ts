@@ -18,6 +18,16 @@ describe("cached", () => {
     expect(cb).toHaveBeenCalledTimes(1);
   });
 
+  test("bypasses the cache and updates it with the fresh value", async () => {
+    const cb = vi.fn().mockResolvedValueOnce(1).mockResolvedValueOnce(2);
+    const fn = cached(cb);
+
+    expect(await fn()).toBe(1);
+    expect(await fn({ cache: false })).toBe(2);
+    expect(await fn()).toBe(2);
+    expect(cb).toHaveBeenCalledTimes(2);
+  });
+
   test("concurrent calls share one in-flight fetch", async () => {
     const cb = vi.fn().mockResolvedValue(42);
     const fn = cached(cb);
