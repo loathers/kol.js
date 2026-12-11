@@ -1,5 +1,10 @@
+export type CacheOptions = {
+  /** Fetch a fresh value without reading the cache, then update it. */
+  cache?: boolean;
+};
+
 export type CachedFn<T> = {
-  (): Promise<T>;
+  (options?: CacheOptions): Promise<T>;
   refresh(): Promise<T>;
   invalidate(): void;
   setValue(value: T): void;
@@ -27,7 +32,13 @@ export function cached<T>(cb: () => Promise<T>): CachedFn<T> {
     return pending;
   }
 
-  const fn = (): Promise<T> => {
+  const fn = (options?: CacheOptions): Promise<T> => {
+    if (options?.cache === false) {
+      gen++;
+      value = undefined;
+      pending = undefined;
+      return startFetch(gen);
+    }
     if (value !== undefined) return Promise.resolve(value);
     return pending ?? startFetch(gen);
   };

@@ -1,5 +1,6 @@
 import type { Client } from "../Client.js";
 import { Player } from "../Player.js";
+import type { CacheOptions } from "../utils/cached.js";
 
 type SearchData = { level: number; kolClass: string };
 
@@ -28,12 +29,20 @@ export class Players {
     if (searchData) this.#searchData.set(player.id, searchData);
   }
 
-  async resolve(identifier: string | number): Promise<Player | null> {
+  async resolve(
+    identifier: string | number,
+    options?: CacheOptions,
+  ): Promise<Player | null> {
+    if (options?.cache === false) return this.#resolveUncached(identifier);
     return this.#getCached(identifier) ?? this.#resolveUncached(identifier);
   }
 
-  async fetch(identifier: string | number): Promise<Player.Profiled | null> {
-    const cached = this.#getCached(identifier);
+  async fetch(
+    identifier: string | number,
+    options?: CacheOptions,
+  ): Promise<Player.Profiled | null> {
+    const cached =
+      options?.cache === false ? undefined : this.#getCached(identifier);
     if (cached instanceof Player.Profiled) return cached;
 
     const identity = cached ?? (await this.#resolveUncached(identifier));

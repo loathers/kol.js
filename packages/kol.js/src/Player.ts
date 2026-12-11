@@ -1,5 +1,6 @@
 import type { Client } from "./Client.js";
 import { DisplayCase, type PublicDisplayCase } from "./domains/DisplayCase.js";
+import type { CacheOptions } from "./utils/cached.js";
 import { generateAvatarSvg } from "./utils/avatar.js";
 import { parsePlayerDate } from "./utils/utils.js";
 
@@ -36,9 +37,9 @@ export class Player {
     this.name = name;
   }
 
-  async fetch(): Promise<Player.Profiled | null> {
-    if (this instanceof Player.Profiled) return this;
-    return this.#client.players.fetch(this.id);
+  async fetch(options?: CacheOptions): Promise<Player.Profiled | null> {
+    if (this instanceof Player.Profiled && options?.cache !== false) return this;
+    return this.#client.players.fetch(this.id, options);
   }
 
   async isOnline(): Promise<boolean> {
@@ -126,7 +127,8 @@ export namespace Player {
       this.bronzeButtons = data.bronzeButtons;
     }
 
-    override fetch(): Promise<Player.Profiled> {
+    override fetch(options?: CacheOptions): Promise<Player.Profiled | null> {
+      if (options?.cache === false) return super.fetch(options);
       return Promise.resolve(this);
     }
 
