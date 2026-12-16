@@ -1,7 +1,10 @@
+import { parseDocument } from "htmlparser2";
+
 import type { Client } from "./Client.js";
 import { DisplayCase, type PublicDisplayCase } from "./domains/DisplayCase.js";
-import type { CacheOptions } from "./utils/cached.js";
 import { generateAvatarSvg } from "./utils/avatar.js";
+import type { CacheOptions } from "./utils/cached.js";
+import { findProfileHeader } from "./utils/profile.js";
 import { parsePlayerDate } from "./utils/utils.js";
 
 export type ProfileData = {
@@ -38,7 +41,8 @@ export class Player {
   }
 
   async fetch(options?: CacheOptions): Promise<Player.Profiled | null> {
-    if (this instanceof Player.Profiled && options?.cache !== false) return this;
+    if (this instanceof Player.Profiled && options?.cache !== false)
+      return this;
     return this.#client.players.fetch(this.id, options);
   }
 
@@ -134,11 +138,11 @@ export namespace Player {
 
     static async parseProfile(
       html: string,
-    ): Promise<Omit<ProfileData, "id" | "name" | "level" | "kolClass"> | null> {
-      const header = html.match(
-        /<center><table><tr><td><center>.*?<img.*?src="(.*?)".*?<b>([^>]*?)<\/b> \(#(\d+)\)<br>/,
-      );
-      if (!header) return null;
+      expectedPlayerId?: number,
+    ): Promise<Omit<ProfileData, "id" | "level" | "kolClass"> | null> {
+      const header = findProfileHeader(parseDocument(html));
+      if (!header || header.playerId !== (expectedPlayerId ?? header.playerId))
+        return null;
 
       const profileHeaderEnd = html.search(
         /<tr><td colspan=2 height=1 bgcolor=black/i,
@@ -147,7 +151,8 @@ export namespace Player {
         profileHeaderEnd >= 0 ? html.slice(0, profileHeaderEnd) : html;
 
       return {
-        avatar: (await generateAvatarSvg(html)) || header[1],
+        name: header.playerName,
+        avatar: (await generateAvatarSvg(html)) || header.avatarSrc,
         ascensions:
           Number(
             html
@@ -156,7 +161,7 @@ export namespace Player {
           ) || 0,
         trophies: Number(
           html.match(/>Trophies Collected:<\/b><\/td><td>(.*?)<\/td>/)?.[1] ??
-          0,
+            0,
         ),
         tattoos: Number(
           html.match(/>Tattoos Collected:<\/b><\/td><td>(.*?)<\/td>/)?.[1] ?? 0,
@@ -173,14 +178,14 @@ export namespace Player {
         ),
         hasDisplayCase:
           html.match(/Display Case<\/b><\/a> in the Museum<\/td>/) !== null,
-        inRonin:
-          profileHeader.match(/<b>\s*\(In\s+Ronin\)\s*<\/b>/i) !== null,
-        inHardcore:
-          profileHeader.match(/<b>\s*\(Hardcore\)\s*<\/b>/i) !== null,
+        inRonin: profileHeader.match(/<b>\s*\(In\s+Ronin\)\s*<\/b>/i) !== null,
+        inHardcore: profileHeader.match(/<b>\s*\(Hardcore\)\s*<\/b>/i) !== null,
         path: html.match(/>Path:<\/b><\/td><td>(.*?)<\/td>/)?.[1] ?? null,
         goldStars:
           Number(
-            html.match(/alt="Gold Star".*?<b[^>]*>([\d,]+) /)?.[1]?.replace(/,/g, ""),
+            html
+              .match(/alt="Gold Star".*?<b[^>]*>([\d,]+) /)?.[1]
+              ?.replace(/,/g, ""),
           ) || 0,
         silverMoons:
           Number(

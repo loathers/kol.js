@@ -4,23 +4,20 @@ import { parseDocument } from "htmlparser2";
 import { imageSize } from "image-size";
 import { dedent } from "ts-dedent";
 
+import { findProfileHeader } from "./profile.js";
 import { resolveKoLImage } from "./utils.js";
 
 export async function generateAvatarSvg(profile: string) {
-  const header = profile.match(
-    /<center><table><tr><td><center>.*?(<div.*?>.*?<\/div>).*?<b>([^>]*?)<\/b> \(#(\d+)\)<br>/,
-  );
-  const blockHtml = header?.[1];
+  const header = findProfileHeader(parseDocument(profile));
+  if (!header) return null;
 
-  if (!blockHtml) return null;
-
-  const document = parseDocument(blockHtml);
-  const block = selectOne("div", document) as Element | null;
+  const block = selectOne("div", header.avatarCell) as Element | null;
 
   if (!block) return null;
 
   const className = block.attribs.class ?? "";
-  const ocrsColour = ["gold", "red"].find((k) => className.includes(k)) ?? "black";
+  const ocrsColour =
+    ["gold", "red"].find((k) => className.includes(k)) ?? "black";
 
   const images = [];
 

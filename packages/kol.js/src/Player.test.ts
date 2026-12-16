@@ -45,31 +45,34 @@ describe("Player.Profiled.parseProfile", () => {
     ["no class attribute", "", "black"],
     ["gold class", ' class="gold"', "gold"],
     ["red class", ' class="red"', "red"],
-  ])("Parses an avatar with %s", async (_description, classAttribute, color) => {
-    const fetchMock = vi
-      .spyOn(globalThis, "fetch")
-      .mockImplementation(() =>
-        Promise.resolve(
-          new Response(
-            Buffer.from(
-              "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lS8AAAAASUVORK5CYII=",
-              "base64",
+  ])(
+    "Parses an avatar with %s",
+    async (_description, classAttribute, color) => {
+      const fetchMock = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(() =>
+          Promise.resolve(
+            new Response(
+              Buffer.from(
+                "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lS8AAAAASUVORK5CYII=",
+                "base64",
+              ),
             ),
           ),
-        ),
-      );
-    const html = `<center><table><tr><td><center><table><tr><td><div${classAttribute}><span class=""><img src="/images/avatar.png"></span><img src="/images/moustache.png" style="position: absolute; top: 30px; left: 2px;" /></div></td><td valign=center><center><b>Test Player</b> (#1)<br>Level 10<br></td></tr></table>`;
+        );
+      const html = `<center><table><tr><td><center><table><tr><td><div${classAttribute}><span class=""><img src="/images/avatar.png"></span><img src="/images/moustache.png" style="position: absolute; top: 30px; left: 2px;" /></div></td><td valign=center><center><b>Test Player</b> (#1)<br>Level 10<br></td></tr></table>`;
 
-    try {
-      const result = await Player.Profiled.parseProfile(html);
+      try {
+        const result = await Player.Profiled.parseProfile(html);
 
-      expectNotNull(result);
-      expect(result.avatar).toContain("<svg");
-      expect(result.avatar).toContain(`flood-color="${color}"`);
-    } finally {
-      fetchMock.mockRestore();
-    }
-  });
+        expectNotNull(result);
+        expect(result.avatar).toContain("<svg");
+        expect(result.avatar).toContain(`flood-color="${color}"`);
+      } finally {
+        fetchMock.mockRestore();
+      }
+    },
+  );
 
   test("Can parse a profile picture", async () => {
     const html = await loadFixture(__dirname, "showplayer_regular.html");
@@ -77,6 +80,23 @@ describe("Player.Profiled.parseProfile", () => {
 
     expectNotNull(result);
     expect(result.avatar).toContain("<svg");
+    expect(result.name).toBe("SSBBHax");
+  });
+
+  test("Parses a profile header with effects around the player name", async () => {
+    const html = `<center><table><tr><td><img src="/images/avatar.gif"></td><td valign=center><center><b><style>@keyframes effect { from { opacity: 0; } }</style><span class="effect">Haxxi</span></b> (#2264486)<br>Level 27000<br></td></tr></table>`;
+
+    const result = await Player.Profiled.parseProfile(html, 2264486);
+
+    expectNotNull(result);
+    expect(result.name).toBe("Haxxi");
+    expect(result.avatar).toBe("/images/avatar.gif");
+  });
+
+  test("Rejects a profile that belongs to a different player", async () => {
+    const html = `<center><table><tr><td><img src="/images/avatar.gif"></td><td valign=center><center><b>Test Player</b> (#1)<br>Level 10<br></td></tr></table>`;
+
+    await expect(Player.Profiled.parseProfile(html, 2)).resolves.toBeNull();
   });
 
   test("Parses Ronin status from the profile header", async () => {
@@ -144,7 +164,10 @@ describe("Player.Profiled.parseProfile", () => {
   });
 
   test("Parses commendations correctly; player with Red commendation", async () => {
-    const html = await loadFixture(__dirname, "showplayer_red_commendation.html");
+    const html = await loadFixture(
+      __dirname,
+      "showplayer_red_commendation.html",
+    );
     const result = await Player.Profiled.parseProfile(html);
 
     expectNotNull(result);
@@ -154,7 +177,10 @@ describe("Player.Profiled.parseProfile", () => {
   });
 
   test("Parses commendations correctly; player with Blue commendation", async () => {
-    const html = await loadFixture(__dirname, "showplayer_blue_commendation.html");
+    const html = await loadFixture(
+      __dirname,
+      "showplayer_blue_commendation.html",
+    );
     const result = await Player.Profiled.parseProfile(html);
 
     expectNotNull(result);
