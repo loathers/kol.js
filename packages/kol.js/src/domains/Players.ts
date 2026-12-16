@@ -52,14 +52,13 @@ export class Players {
       query: { who: identity.id },
     });
 
-    const profileData = await Player.Profiled.parseProfile(html);
+    const profileData = await Player.Profiled.parseProfile(html, identity.id);
     if (!profileData) return null;
 
     const search = this.#searchData.get(identity.id);
 
     const profiled = new Player.Profiled(this.#client, {
       id: identity.id,
-      name: identity.name,
       level: search?.level ?? 0,
       kolClass: search?.kolClass ?? "Unknown",
       ...profileData,

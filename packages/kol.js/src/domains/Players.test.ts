@@ -75,21 +75,26 @@ describe("Players.resolve", () => {
 
 describe("Players.fetch", () => {
   test("fetches a full profile", async () => {
+    const profile = (await loadFixture(fixturesDir, "showplayer_regular.html"))
+      .replaceAll("2264486", "263717")
+      .replaceAll(
+        "<b>SSBBHax</b>",
+        "<b><style>.effect { color: red; }</style><span>Haxxi</span></b>",
+      );
     // First call: search
     text.mockResolvedValueOnce(
       await loadFixture(fixturesDir, "searchplayer_mad_carew.html"),
     );
     // Second call: whois (for id resolution)
     // Third call: profile
-    text.mockResolvedValueOnce(
-      await loadFixture(fixturesDir, "showplayer_regular.html"),
-    );
+    text.mockResolvedValueOnce(profile);
 
     const profiled = await client.players.fetch("mad carew");
 
     expect(profiled).not.toBeNull();
     expect(profiled).toBeInstanceOf(Player.Profiled);
     expect(profiled!.id).toBe(263717);
+    expect(profiled!.name).toBe("Haxxi");
     expect(profiled!.avatar).toContain("<svg");
     expect(profiled!.ascensions).toBeGreaterThan(0);
   });
@@ -109,23 +114,27 @@ describe("Players.fetch", () => {
   });
 
   test("fetches a fresh profile and replaces the cached profile", async () => {
-    const profile = await loadFixture(fixturesDir, "showplayer_regular.html");
+    const profile = (await loadFixture(fixturesDir, "showplayer_regular.html"))
+      .replaceAll("2264486", "263717")
+      .replaceAll(
+        "<b>SSBBHax</b>",
+        "<b><style>.effect { color: red; }</style><span>Haxxi</span></b>",
+      );
     const search = await loadFixture(
       fixturesDir,
       "searchplayer_mad_carew.html",
     );
-    text.mockResolvedValueOnce(
-      search,
-    );
+    text.mockResolvedValueOnce(search);
     text.mockResolvedValueOnce(profile);
     text.mockResolvedValueOnce(search);
-    text.mockResolvedValueOnce(profile.replace("Mad Carew", "Fresh Carew"));
+    text.mockResolvedValueOnce(profile.replaceAll("Haxxi", "Fresh Haxxi"));
 
     const cached = await client.players.fetch("mad carew");
     const fresh = await client.players.fetch("mad carew", { cache: false });
     const stillCached = await client.players.fetch(263717);
 
     expect(fresh).not.toBe(cached);
+    expect(fresh!.name).toBe("Fresh Haxxi");
     expect(stillCached).toBe(fresh);
     expect(text).toHaveBeenCalledTimes(4);
   });
@@ -135,6 +144,19 @@ describe("Players.fetch", () => {
       await loadFixture(fixturesDir, "searchplayer_mad_carew.html"),
     );
     text.mockResolvedValueOnce("<html>Not a profile</html>");
+
+    const profiled = await client.players.fetch("mad carew");
+
+    expect(profiled).toBeNull();
+  });
+
+  test("rejects a profile page for a different player", async () => {
+    text.mockResolvedValueOnce(
+      await loadFixture(fixturesDir, "searchplayer_mad_carew.html"),
+    );
+    text.mockResolvedValueOnce(
+      await loadFixture(fixturesDir, "showplayer_regular.html"),
+    );
 
     const profiled = await client.players.fetch("mad carew");
 
