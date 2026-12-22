@@ -1,5 +1,4 @@
 import { selectAll, selectOne } from "css-select";
-import { Element } from "domhandler";
 import { parseDocument } from "htmlparser2";
 import { imageSize } from "image-size";
 import { dedent } from "ts-dedent";
@@ -11,7 +10,7 @@ export async function generateAvatarSvg(profile: string) {
   const header = findProfileHeader(parseDocument(profile));
   if (!header) return null;
 
-  const block = selectOne("div", header.avatarCell) as Element | null;
+  const block = selectOne("div", header.avatarCell);
 
   if (!block) return null;
 
