@@ -93,6 +93,32 @@ describe("Player.Profiled.parseProfile", () => {
     expect(result.avatar).toBe("/images/avatar.gif");
   });
 
+  test.each([
+    ["hot", 3469406, "Irrat"],
+    ["cold", 1, "Jick"],
+    ["stench", 1197090, "gAUsIe"],
+  ] as const)("Parses a %s name effect", async (element, playerId, name) => {
+    const html = await loadFixture(
+      __dirname,
+      `showplayer_name_effect_${element}.html`,
+    );
+
+    const result = await Player.Profiled.parseProfile(html, playerId);
+
+    expectNotNull(result);
+    expect(result.name).toBe(name);
+    expect(result.nameEffect).toBe(element);
+  });
+
+  test("Parses no name effect from a plain profile", async () => {
+    const html = await loadFixture(__dirname, "showplayer_regular.html");
+
+    const result = await Player.Profiled.parseProfile(html);
+
+    expectNotNull(result);
+    expect(result.nameEffect).toBeNull();
+  });
+
   test("Rejects a profile that belongs to a different player", async () => {
     const html = `<center><table><tr><td><img src="/images/avatar.gif"></td><td valign=center><center><b>Test Player</b> (#1)<br>Level 10<br></td></tr></table>`;
 
@@ -213,6 +239,7 @@ describe("Player class", () => {
     const profiled = new Player.Profiled(client, {
       id: 1,
       name: "test",
+      nameEffect: null,
       level: 15,
       kolClass: "Sauceror",
       avatar: "test.gif",

@@ -2,12 +2,26 @@ import { selectAll, selectOne } from "css-select";
 import { type AnyNode, type Document, type Element, isTag } from "domhandler";
 import { innerText, removeElement } from "domutils";
 
+import { ELEMENTS, type KoLElement } from "../elements.js";
+
 export type ProfileHeader = {
   playerId: number;
   playerName: string;
+  nameEffect: KoLElement | null;
   avatarCell: Element;
   avatarSrc: string;
 };
+
+// Crimbo 2026 decorates names with an elemental animation in a span with class
+// ncgi{n}. 1-3 are confirmed from live profiles to follow ELEMENTS order; 4 and
+// 5 are assumed to.
+function parseNameEffect(nameElement: Element) {
+  const id = selectOne<AnyNode, Element>(
+    "span[class^=ncgi]",
+    nameElement,
+  )?.attribs.class.match(/^ncgi(\d+)$/)?.[1];
+  return (id && ELEMENTS[Number(id) - 1]) || null;
+}
 
 export function findProfileHeader(document: Document): ProfileHeader | null {
   for (const cell of selectAll<AnyNode, Element>("td", document)) {
@@ -35,10 +49,20 @@ export function findProfileHeader(document: Document): ProfileHeader | null {
 
     for (const style of selectAll<AnyNode, Element>("style", nameElement))
       removeElement(style);
-    const playerName = innerText(nameElement).replace(/\s+/g, " ").trim();
+    // Some name effects repeat the name in overlay spans
+    const nameText =
+      selectOne<AnyNode, Element>("span[class$=t][class^=ncgi]", nameElement) ??
+      nameElement;
+    const playerName = innerText(nameText).replace(/\s+/g, " ").trim();
     if (!playerName) continue;
 
-    return { playerId: Number(playerId), playerName, avatarCell, avatarSrc };
+    return {
+      playerId: Number(playerId),
+      playerName,
+      nameEffect: parseNameEffect(nameElement),
+      avatarCell,
+      avatarSrc,
+    };
   }
 
   return null;

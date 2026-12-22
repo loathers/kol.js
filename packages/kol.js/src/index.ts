@@ -1,4 +1,5 @@
 export { Player, type ProfileData } from "./Player.js";
+export { ELEMENTS, type KoLElement } from "./elements.js";
 export type {
   FormData,
   FormValue,

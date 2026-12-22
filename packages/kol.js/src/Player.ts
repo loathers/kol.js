@@ -2,6 +2,7 @@ import { parseDocument } from "htmlparser2";
 
 import type { Client } from "./Client.js";
 import { DisplayCase, type PublicDisplayCase } from "./domains/DisplayCase.js";
+import type { KoLElement } from "./elements.js";
 import { generateAvatarSvg } from "./utils/avatar.js";
 import type { CacheOptions } from "./utils/cached.js";
 import { findProfileHeader } from "./utils/profile.js";
@@ -10,6 +11,7 @@ import { parsePlayerDate } from "./utils/utils.js";
 export type ProfileData = {
   id: number;
   name: string;
+  nameEffect: KoLElement | null;
   level: number;
   kolClass: string;
   avatar: string;
@@ -92,6 +94,7 @@ export class Player {
 // eslint-disable-next-line @typescript-eslint/no-namespace
 export namespace Player {
   export class Profiled extends Player {
+    readonly nameEffect: KoLElement | null;
     readonly level: number;
     readonly kolClass: string;
     readonly avatar: string;
@@ -112,6 +115,7 @@ export namespace Player {
 
     constructor(client: Client, data: ProfileData) {
       super(client, data.id, data.name);
+      this.nameEffect = data.nameEffect;
       this.level = data.level;
       this.kolClass = data.kolClass;
       this.avatar = data.avatar;
@@ -152,6 +156,7 @@ export namespace Player {
 
       return {
         name: header.playerName,
+        nameEffect: header.nameEffect,
         avatar: (await generateAvatarSvg(html)) || header.avatarSrc,
         ascensions:
           Number(
