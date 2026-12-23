@@ -1,6 +1,6 @@
 {
   "name": "kol.js",
-  "version": "0.15.15",
+  "version": "0.15.16",
   "main": "./dist/index.node.js",
   "types": "./dist/index.node.d.ts",
   "exports": {
