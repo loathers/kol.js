@@ -1,7 +1,6 @@
 import { Effect, EffectQuality, getModifier } from "data-of-loathing";
 
 import { gameData } from "../GameData.js";
-import { cached } from "../utils/cached.js";
 
 /** The letters a pizza needs to narrow its roll to an effect, and how many effects share them. */
 export type PizzaLetters = {
@@ -93,7 +92,7 @@ function canBeRolled(effect: Effect): boolean {
   );
 }
 
-const loadTree = cached(async () => {
+const loadTree = gameData.cached(async () => {
   await gameData.load();
   const effects = await gameData.query.find(
     Effect,

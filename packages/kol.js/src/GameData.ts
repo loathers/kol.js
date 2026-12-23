@@ -19,7 +19,7 @@ import {
   createClient,
 } from "data-of-loathing";
 
-import { cached } from "./utils/cached.js";
+import { type CachedFn, cached } from "./utils/cached.js";
 
 export type ItemWithDetail = Item & {
   equipment: Equipment | null;
@@ -34,10 +34,25 @@ const FIRST_FOLDER_ITEM_ID = 6618;
 export class GameData {
   #client = createClient();
   #loadPromise: Promise<void> | null = null;
+  #caches = new Set<Pick<CachedFn<unknown>, "invalidate">>();
 
   async load(): Promise<void> {
     this.#loadPromise ??= this.#client.load();
     await this.#loadPromise;
+  }
+
+  /** Picks up newer data if there is any, and clears every cache made with {@link GameData.cached}. */
+  async reload(): Promise<void> {
+    this.#loadPromise = this.#client.load();
+    await this.#loadPromise;
+    for (const cache of this.#caches) cache.invalidate();
+  }
+
+  /** Like the `cached` util, but cleared whenever the game data reloads. */
+  cached<T>(cb: () => Promise<T>): CachedFn<T> {
+    const fn = cached(cb);
+    this.#caches.add(fn);
+    return fn;
   }
 
   get query() {
@@ -166,7 +181,7 @@ export class GameData {
     return row?.modifiers ?? null;
   }
 
-  #getGoodEffects = cached(async (): Promise<Effect[]> => {
+  #getGoodEffects = this.cached(async (): Promise<Effect[]> => {
     await this.load();
     const effects = await this.#client.query.find(Effect, {});
     return effects

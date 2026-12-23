@@ -28,3 +28,23 @@ describe("findFolderByOffset", () => {
     await expect(gameData.findFolderByOffset(offset)).resolves.toBeNull();
   });
 });
+
+describe("reload", () => {
+  it("clears caches made with gameData.cached", async () => {
+    let calls = 0;
+    const count = gameData.cached(() => Promise.resolve(++calls));
+    await count();
+    await count();
+    expect(calls).toBe(1);
+
+    await gameData.reload();
+    await expect(count()).resolves.toBe(2);
+  });
+
+  it("leaves the data usable", async () => {
+    await gameData.reload();
+    await expect(gameData.findFolderByOffset(1)).resolves.toMatchObject({
+      id: 6618,
+    });
+  });
+});
