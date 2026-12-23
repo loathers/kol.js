@@ -2,7 +2,7 @@ import { Skill } from "data-of-loathing";
 
 import type { Client } from "../Client.js";
 import { gameData } from "../GameData.js";
-import { cached } from "../utils/cached.js";
+import { cachedResponse } from "../utils/cached.js";
 
 export type SkillPerm = "none" | "softcore" | "hardcore";
 
@@ -25,18 +25,20 @@ export class CharSheet {
     this.#client = client;
   }
 
-  getSkills = cached(async (): Promise<Map<Skill, SkillPerm>> => {
-    const html = await this.#client.fetchText("charsheet.php");
-    const parsed = CharSheet.parseSkills(html);
-    const skills = await gameData.findSkillsByIds(parsed.map((s) => s.id));
-    const byId = new Map(skills.map((s) => [s.id, s]));
-    return new Map(
-      parsed.flatMap(({ id, perm }) => {
-        const skill = byId.get(id);
-        return skill ? [[skill, perm]] : [];
-      }),
-    );
-  });
+  getSkills = cachedResponse(
+    async () =>
+      CharSheet.parseSkills(await this.#client.fetchText("charsheet.php")),
+    async (parsed): Promise<Map<Skill, SkillPerm>> => {
+      const skills = await gameData.findSkillsByIds(parsed.map((s) => s.id));
+      const byId = new Map(skills.map((s) => [s.id, s]));
+      return new Map(
+        parsed.flatMap(({ id, perm }) => {
+          const skill = byId.get(id);
+          return skill ? [[skill, perm]] : [];
+        }),
+      );
+    },
+  );
 
   static parseSkills(html: string): CharSheetSkill[] {
     return [

@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 
-import { cached } from "./cached.js";
+import { cached, cachedResponse } from "./cached.js";
 
 describe("cached", () => {
   test("returns value from callback on first call", async () => {
@@ -84,5 +84,51 @@ describe("cached", () => {
     // value should be 2 (second fetch), not overwritten by the stale first fetch
     expect(await fn()).toBe(2);
     expect(cb).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("cachedResponse", () => {
+  const setup = () => {
+    const fetch = vi.fn<() => Promise<number>>().mockResolvedValue(1);
+    const resolve = vi.fn((n: number) => Promise.resolve(`resolved ${n}`));
+    return { fetch, resolve, fn: cachedResponse(fetch, resolve) };
+  };
+
+  test("fetches once but resolves on every read", async () => {
+    const { fetch, resolve, fn } = setup();
+    await expect(fn()).resolves.toBe("resolved 1");
+    await expect(fn()).resolves.toBe("resolved 1");
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(resolve).toHaveBeenCalledTimes(2);
+  });
+
+  test("fetches again after invalidate", async () => {
+    const { fetch, fn } = setup();
+    await fn();
+    fetch.mockResolvedValueOnce(2);
+    fn.invalidate();
+    await expect(fn()).resolves.toBe("resolved 2");
+  });
+
+  test("fetches again on refresh", async () => {
+    const { fetch, fn } = setup();
+    await fn();
+    fetch.mockResolvedValueOnce(2);
+    await expect(fn.refresh()).resolves.toBe("resolved 2");
+  });
+
+  test("fetches again when the cache is bypassed", async () => {
+    const { fetch, fn } = setup();
+    await fn();
+    fetch.mockResolvedValueOnce(2);
+    await expect(fn({ cache: false })).resolves.toBe("resolved 2");
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  test("resolves a response set from elsewhere without fetching", async () => {
+    const { fetch, fn } = setup();
+    fn.setResponse(3);
+    await expect(fn()).resolves.toBe("resolved 3");
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

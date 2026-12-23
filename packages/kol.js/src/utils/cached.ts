@@ -60,3 +60,27 @@ export function cached<T>(cb: () => Promise<T>): CachedFn<T> {
 
   return fn;
 }
+
+export type CachedResponseFn<R, T> = {
+  (options?: CacheOptions): Promise<T>;
+  refresh(): Promise<T>;
+  invalidate(): void;
+  setResponse(response: R): void;
+};
+
+/**
+ * Caches what the game sent back, and turns it into game data on every read.
+ * Game data lookups are local, and resolving afresh means a reload of the
+ * game data can never leave stale objects behind in the cache.
+ */
+export function cachedResponse<R, T>(
+  fetch: () => Promise<R>,
+  resolve: (response: R) => Promise<T>,
+): CachedResponseFn<R, T> {
+  const response = cached(fetch);
+  const fn = async (options?: CacheOptions) => resolve(await response(options));
+  fn.refresh = async () => resolve(await response.refresh());
+  fn.invalidate = () => response.invalidate();
+  fn.setResponse = (value: R) => response.setValue(value);
+  return fn;
+}

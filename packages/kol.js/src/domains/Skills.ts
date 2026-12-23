@@ -4,9 +4,8 @@ import createDebug from "debug";
 import type { Client, Result } from "../Client.js";
 import { DailyFlag } from "../flags/registry.js";
 import { defineAction } from "../interceptors/action.js";
-import type { CachedFn } from "../utils/cached.js";
 import { resolveEntityId } from "../utils/utils.js";
-import type { SkillPerm } from "./CharSheet.js";
+import type { CharSheet } from "./CharSheet.js";
 
 export type CastOptions = {
   target?: string | number;
@@ -69,7 +68,7 @@ defineAction({
 
 export class Skills {
   #client: Client;
-  get: CachedFn<Map<Skill, SkillPerm>>;
+  get: CharSheet["getSkills"];
 
   constructor(client: Client) {
     this.#client = client;

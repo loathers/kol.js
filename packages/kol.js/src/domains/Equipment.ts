@@ -3,7 +3,7 @@ import { Item, ItemUse } from "data-of-loathing";
 import type { Client } from "../Client.js";
 import { gameData } from "../GameData.js";
 import { type ActionResult, defineAction } from "../interceptors/action.js";
-import { cached } from "../utils/cached.js";
+import { cachedResponse } from "../utils/cached.js";
 import { resolveEntityId } from "../utils/utils.js";
 import type { ApiStatus } from "./ApiStatus.js";
 
@@ -113,9 +113,7 @@ export class Equipment {
 
   constructor(client: Client) {
     this.#client = client;
-    client.on("apiStatus", async (status) => {
-      this.get.setValue(await Equipment.buildMap(status));
-    });
+    client.on("apiStatus", (status) => this.get.setResponse(status));
   }
 
   static parseEntries(status: ApiStatus): ParsedEntry[] {
@@ -187,10 +185,10 @@ export class Equipment {
     return new Map(resolved.map(({ slot, item }) => [slot, item]));
   }
 
-  get = cached(async (): Promise<Map<EquipmentSlot, Item>> => {
-    const status = await this.#client.fetchStatus();
-    return Equipment.buildMap(status);
-  });
+  get = cachedResponse(
+    () => this.#client.fetchStatus(),
+    (status) => Equipment.buildMap(status),
+  );
 
   async getSlot(slot: EquipmentSlot): Promise<Item | null> {
     return (await this.get()).get(slot) ?? null;

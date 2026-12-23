@@ -3,7 +3,7 @@ import { Effect } from "data-of-loathing";
 import type { Client } from "../Client.js";
 import { EffectList } from "../EffectList.js";
 import { gameData } from "../GameData.js";
-import { cached } from "../utils/cached.js";
+import { cachedResponse } from "../utils/cached.js";
 import type { ApiStatus } from "./ApiStatus.js";
 
 type ParsedEntry = { id: number; duration: number };
@@ -13,9 +13,7 @@ export class Effects {
 
   constructor(client: Client) {
     this.#client = client;
-    client.on("apiStatus", async (status) => {
-      this.get.setValue(await Effects.build(status));
-    });
+    client.on("apiStatus", (status) => this.get.setResponse(status));
   }
 
   static parseEntries(status: ApiStatus): ParsedEntry[] {
@@ -40,10 +38,10 @@ export class Effects {
     );
   }
 
-  get = cached(async (): Promise<EffectList> => {
-    const status = await this.#client.fetchStatus();
-    return Effects.build(status);
-  });
+  get = cachedResponse(
+    () => this.#client.fetchStatus(),
+    (status) => Effects.build(status),
+  );
 
   async hasEffect(effect: Effect): Promise<boolean> {
     return (await this.get()).has(effect);
