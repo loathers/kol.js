@@ -74,6 +74,10 @@ const BOARD_MAPPINGS = {
   "Z is for Zootomist": 55,
   "Hat Trick": 56,
   "11,037 Leagues Under the Sea": 57,
+  "11,038 Leagues Under the Sea": 58,
+  "Adventurer Meats World": 59,
+  Thrifty: 60,
+  "Blue vs. Red": 61,
   Standard: 999,
   "Elf Gratitude": 900,
 } as const;
