@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { gameData } from "./GameData.js";
+import { GameData, gameData } from "./GameData.js";
 
 describe("findFolderByOffset", () => {
   it("walks the folders in order", async () => {
@@ -46,5 +46,37 @@ describe("reload", () => {
     await expect(gameData.findFolderByOffset(1)).resolves.toMatchObject({
       id: 6618,
     });
+  });
+});
+
+function source(load: () => Promise<void>) {
+  return {
+    load,
+    get query(): never {
+      throw new Error("not used");
+    },
+  };
+}
+
+describe("load", () => {
+  it("tries again after a failed load", async () => {
+    const load = vi
+      .fn<() => Promise<void>>()
+      .mockRejectedValueOnce(new Error("unreachable"))
+      .mockResolvedValueOnce(undefined);
+    const data = new GameData(source(load));
+
+    await expect(data.load()).rejects.toThrow("unreachable");
+    await expect(data.load()).resolves.toBeUndefined();
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it("loads only once when it succeeds", async () => {
+    const load = vi.fn<() => Promise<void>>().mockResolvedValue(undefined);
+    const data = new GameData(source(load));
+
+    await data.load();
+    await data.load();
+    expect(load).toHaveBeenCalledTimes(1);
   });
 });

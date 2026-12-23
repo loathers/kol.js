@@ -31,21 +31,39 @@ const FISHY = 549;
 /** `folder (red)`. */
 const FIRST_FOLDER_ITEM_ID = 6618;
 
+type DataSource = Pick<ReturnType<typeof createClient>, "load" | "query">;
+
 export class GameData {
-  #client = createClient();
+  #client: DataSource;
   #loadPromise: Promise<void> | null = null;
+  #attempt = 0;
   #caches = new Set<Pick<CachedFn<unknown>, "invalidate">>();
 
+  constructor(client: DataSource = createClient()) {
+    this.#client = client;
+  }
+
   async load(): Promise<void> {
-    this.#loadPromise ??= this.#client.load();
+    this.#loadPromise ??= this.#fetch();
     await this.#loadPromise;
   }
 
   /** Picks up newer data if there is any, and clears every cache made with {@link GameData.cached}. */
   async reload(): Promise<void> {
-    this.#loadPromise = this.#client.load();
+    this.#loadPromise = this.#fetch();
     await this.#loadPromise;
     for (const cache of this.#caches) cache.invalidate();
+  }
+
+  async #fetch(): Promise<void> {
+    const attempt = ++this.#attempt;
+    try {
+      await this.#client.load();
+    } catch (error) {
+      // Forget the failure so the next load tries again, unless a newer attempt has already started.
+      if (attempt === this.#attempt) this.#loadPromise = null;
+      throw error;
+    }
   }
 
   /** Like the `cached` util, but cleared whenever the game data reloads. */
